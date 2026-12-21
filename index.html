@@ -175,6 +175,7 @@
             label.staticrypt-remember { display: none !important; }
         
             button.staticrypt-toggle-password-visibility {
+                transform: none;
                 background: none;
                 border: 0;
                 color: #555;
@@ -198,6 +199,36 @@
                 margin: 0 0 6px;
             }
         </style>
+    <script>
+        (function () {
+            // 4: never unlock from a link. Remove staticrypt_pwd from query and hash before StatiCrypt reads it.
+            try {
+                var url = new URL(location.href);
+                var changed = false;
+                if (url.searchParams.has("staticrypt_pwd")) { url.searchParams.delete("staticrypt_pwd"); changed = true; }
+                url.searchParams.delete("remember_me");
+                if (url.hash && /(^#|&)staticrypt_pwd=/.test(url.hash)) {
+                    var parts = url.hash.substring(1).split("&").filter(function (p) { return p && p.indexOf("staticrypt_pwd=") !== 0 && p !== "remember_me"; });
+                    url.hash = parts.length ? "#" + parts.join("&") : "";
+                    changed = true;
+                }
+                if (changed || /staticrypt_pwd=/.test(location.href)) {
+                    history.replaceState(null, "", url.pathname + url.search + url.hash);
+                }
+            } catch (e) {}
+            // 5: saved login from an older build (no expiry record) or without the current version marker -> clear it.
+            try {
+                var k = localStorage.getItem("staticrypt_passphrase");
+                var exp = localStorage.getItem("staticrypt_expiration");
+                var v = localStorage.getItem("dd_login_v");
+                if ((k !== null && (!exp || v !== "3")) || (exp && !k)) {
+                    localStorage.removeItem("staticrypt_passphrase");
+                    localStorage.removeItem("staticrypt_expiration");
+                    localStorage.removeItem("dd_login_v");
+                }
+            } catch (e) {}
+        })();
+        </script>
     </head>
 
     <body class="staticrypt-body">
@@ -861,7 +892,7 @@ exports.init = init;
                 templateToggleAltShow = "Show password",
                 templateToggleAltHide = "Hide password",
                 isRememberEnabled = true,
-                staticryptConfig = {"staticryptEncryptedMsgUniqueVariableName":"ff71058ac60735504b2d28b4d67d7cac4e679720a4d02b860358565ae307b1a56ef9952ffb8bbd53d759e4dcb2f5f8cf62f967a219b78dce7c9718aba2631c05e3df96984c4dbbe1e5c14e1df423a9bde643691bc2bf0bcb40a89b7609a58485d355d50348e35ad230435d37f4462c08f202bd3d1b4f4f00cb7825ac84ce7077228610e70f93379139c04744b46e64120ce0da4e37238b76464f17f486d07e44c8a489e28755bf750c8006480a4801a43d62781f20664ef0e776f5259cea31d84c58ca332f784295e400514578ae8c302c1b28dca816fcbdf1c8eb2e2b884b52747e9aeb26c1400162a30fbbe8986b8ff9cda0aa936a9d9c8159ef9340aacecbbbc6d20decf1978d12dd63c5db2a179af37dd0688545165e7b98d6af4263d78e728d347eca97942e971a6ba9c54481e6e09f6f34293a4584ddb9e2947eb4c7ce29746928fd7d039b5890b8df82006fe5ce0038c309617461d5fc084c72f98beeadf6af791082f7d803c5c6f2474e177d09678d126580bfa00d6577c30c2c63fde162c62ea578482a57328460725f1a869e7275039c21cfe65f276a91cf573a2170c4c629dad7e78d57b091cf241c72dc1204ab12c212ab3c406f83bd452d624653d9e0ebc239c42c36ceaf202b7e2341270a4d9b552b9cd99a7d8a3199e64f8c96582c42279e243559e76269a97e59b2c9b573c024840fdc964e1a707e0f80672996978903057cfe6eba61faa6987df5ed93df4f889f32e17a61e9f06409df2fb624d3ef5d89f42830633941f87c8b030ac4c9e9e3f4f100e6c79a074b44fabb0a10ec19785231352f55375f78856477b6e3fc2631eaf81dd90d67dd4c73687536fd54c2269dc156b59c4a3335dbeb1c721015ba67ebd366eff7351c2e648e098e87dd654736da2fa2743d56622882d83e8b901649592130ba9e678d8c571a0f596d339a5e3259b86a4939f41d0403e3e97ca1013b24b63cd3c377ee3ea27fe4aee711cbb234ce3cc4964a1157e4fdf38ae74db52ee1893b1aac12f496eaf5d25f36078cb7db4aaf64434b837631614603b11e414d4d4fd82d45611cc88d51bd489ac79d6c1959b7c9d4595853925582343e1ce0472906dc0ed9d002876a4e47b457a4965f89fc41ad62aa3c51b701db56bfa84830035d478d95c985c0bbd986e07de549a8f2d0a42a36c6b80f6e22b3e5ff2b8ce1a6a827eaef50ea248e0a8ff53e99829fe34ddb9d0610502a804566a4a71824f8a8ad4ba61fb16c7f049255a4c863a1e8ae83914af62b8f4403e04cce582c13f0b48836c4089c87962aeb2a7fe303bfefc9832b9d93ffe91b7fd89a807f74ff3eb40cae8fc2ed46cbfefa47243ae91ebfab99bfff5889d466cd837e4c47184331a9a6c75782e9157662bac2f3060f3fe24cb67e6de5d53c0be20ea9e81fe2fc1457ddd5840fcc152b2f2f4276fa2e10c2097f954dc8da2536863d75a04b68527f102d96cc9132e67da3b129d36570de18c482e60ff7bbf550a648cfcd99eabf92f3374e91d5622f4a15e939b235c4dde79bc3a134c21ac49ef5c37a232c9f22675527f52f773e03ee22f4969ff92bbdc08d30bc005f1fc4290ad1347ae8d90d76b49bcd4843d3e5ba78b1a1104cabb4cd29ab0978d807cd97132d2edd2420bd6e80ea724adb9ccb76c240930a1f10fac186e0b0e79a0b74e4325b886c3cb7ce1d5cbcf4665bc6fe7762a5ea24faae871c05ac1c2479a31d0be9cee23c7245b324fe66cb3f404ea4e50629d0fe0a0b6b9aada8e61bf397ff4061028eb8037736f998b28318d6f5d12884e219c04f49316c1cfa3c5c1effae4f1caa56c0d1c21999585a4ed73ccf674342691afc0b0ab84e5f3002d938d5ab6072419f0ec0964e318988ad07f64200dadfd884e04b062547e2b709b29726698794b37715efe678065d5f420ae3ecc738e2f8574f9152a4cc62908fa8cebe89eaf1137cad2487af6921546159d064447cb05df724481cea0dbcecae2344dc833664c54f9c22b59dd1066d72de938b2bcf247bdca27ecee0e9dd3e6e107cf0b2dcfdfc55ceb3102f98de014cbd1fa7af82c5f2dfde04fb84043e77f766258df012ad1ad5bf048d0fcc16efe0f5314262ea5e14d6a3700aec4bc52154cfd78256a83f5c0e9dd6f72f7f9942ff8f51b1b79bb3d619057aa8d89dec95febe5d8c217a103e178962548e41f9fa673549db3835f987fa57b71606e9407fa796899d424847f9062d437db1763388b02c2642fc1756c0f5b6fcb0962733b5116f2e3a201abf260be0dd9b4960d70dc3aaedad16eec4e1c965b8a8cc0e69a96678b44ddab4f8c249d543e78134b3fa77a1a0fca99298d61c1325e330519ae24903dfd90a4a805301f1acb899833d724c3f14cb7e1a76169985fb7433e86f7053c8bbe1b3f2fef197cc66d9b37163849b79a2198a7b56717d52710d0d8d3311c954dc3ef0107cd1b055b40fd4101c846474c3cb1cf30563ea26285cf52de9eb2c354e84a83f364bbbd8eef9157318e90d01a39eef725ae74d1def57814807c85841bb2ddc989c562702681b0f09f529110dba018fbb0b71bf7a947ac2515c687655ebf5173f95133af4afb9640bce1fa777a55b7c6058cac3149d5a00fbeda4875ecd6c1691a359306dee84d97da4e1f82ac3f4f0a16ddc6b2510d18818ef8790325a6318efdaf5477b350ee65633637ecfb76132d0a2a81606e40a50e6a3d25ccf65f55243190ec858a910582fcda1726960ef47c24a5b3488dd0b59d75406501442e1a39112371e","isRememberEnabled":true,"rememberDurationInDays":7,"staticryptSaltUniqueVariableName":"390cd53b596256140928be02e5476b65"};
+                staticryptConfig = {"staticryptEncryptedMsgUniqueVariableName":"c4a2e405a43bed46075dce6796a0b35711fb3382f72e276a42979e8ce4ade81f2b3faecab39a5a696b8eae9dfbd3dfd827eeced4d162b652f14c48522b9622d40b4d013996841f4054e4cf513bd947d9d48f480c2c50a66dabf3978b0da56ee9f198f1832b455ab5b538cb64626400cd2d69aa44cdeea9a42635d94da910890ac1c50179b982c8824e1e5dab92796ba5b1a87d4a7e5aeeca5b5668a5015067518dd9caae464170cbda73938f54ea1d85c355ec36a7fb8791c72b6acab4117a621d90ab0061349bb413a2cb32914b20d469fed22ea1addf82050a094a8d360dc2f68d19520362573fa68d2aa11afa51dabc364ae95a8f050ce46fea9020478941d88458fa4ba5ef220e47f22328a5bc553db8a1b7380893f2827042a7697f3ccfa04f22e409eedbcccca3ae757ff3b39f0ee36b620dc046a44f2dd0537d74791abf47d1f32b81129c5642dc1725143c427ce38b4fe04866d5d0b80b18e13a906fce073cd993467a8ba99f96fd4d4358969512d149d283e97542e730080e033a4d215dcd051ecefdd0c9afab51a72aa8976aa7ab7e4df9ea3033299aa4431f6da4c42188778e5955dfbbb38d8b975680bd783cd74a4a44ce35c1c089ecb7e1d98b8a4f19cbcecf126000fbf5cbaa2d76a36d5e1827e6ab061a4350c3a8299240b730465a280892846bbfedfcf48448bc707c4dc075c7732dfad287f7451d0d009a4ea118d79475cd6acf57c4f909527ee15182c9c5fe023ca6dda754fdb39a75128763c041268cc406a6a5c5fc26b3cff7f925a2346b4b1b2c70445dec784999783032688acaf5a336d49341b2cdc798527a0538525e8a8c94e0e1faab86d9520838084fc535867b31778298c82451dbaf4ecc15a6fe064b39b3c1d23100822cf805827b5498c48203a13090f8f3bcd5f13e351cecc5c3ca4a90a0bfba1d4a57a30f82be96e65952be0e4ac135cb00fd18093f57fa1f0fe4796930cdb7aaf7558370f04aa20df6720483f81446652083f7060a8f43272b562ab4cf074a9fd303ecdcf3b4786e39f7bb24a565631266b8663442539506d67c1de367750f03f4d8bc1118cf2e5b03aa54b255d7c4b647c24c039c0af44460d0765497bd095035c658668f61c43091788231a585e6180bb23f20a8b52ac1d82374cec7700e361f07f144adee6b4756e658486cd346a755bffa26e024c9d2610bcc0424f54645cd2fdd5fadf4c12e9359d54baaadcdb207b8cdeee96b84bc4ee6d4ffb358f4dc7884833d3c9bd169e3f6d3dbeca5e6af2d19d1803416a8c2031a676f0126331545b216bc3a27af24b805fbaa9d047fbcc8b490bb741fc08b47ca65a8deb5636721148e637b6569896ce51ead1f7f65c25ffc958e92f04f93940ff82fe7a8e2b99cfdfc39a8d49000f53c746d6b78c10e5ed50d30280b271a310934355a675c64cc467dcd544d5f447354f9949419e4a69c59b60c436ee1d6c98219ef9345a05e8cc41d6aaf9c9c63d726f86c4703c2a470f9df1a266290e6a3b267f156c9a8082fe48d6f35e4e2df894ab4b68ab10d48d7fda5dfdb035a850a098c85480c0755cf765075b9a698ffbbb88a797939717f7781175f5ef2876128fae70d2acf9899356ab285b5a941163800537a0846b2044a1de602861599073545537e9996d6a76bf2d896133646be4967914043706405f564ac79bfe1748b3eb834b028b1c40dad5c0f47afb2a2303dbc7779a8c72d074193ad0476c133e77dffda6e459618aa9b0a0e049521689e67ef9097f3adfaea4ec5bf86eb8a5b0315108399c7fc16f0ba6b68ec0742563fb00568771971070424520de4559300da06d3d935e92e46317f97f316ace320db12381f2f1d11a88a03d80e1f2b2c7e47578efb2d9ea7e98c3792e763172805936a4b1e9cec4cad2e6eeb2edebe55e8a60ab871ae12dca6f1d227e7b971793b00a0ce4e4e7f8d11501fe3d126a9f86f9cf2a96aba804510022c31f68a9a150082d65efc154679b336a7d8e8fc63a4452a1f94fd9eb7fbf1d94aa223c0c93353f4a8ca8a39b3c23ee902de496fcc4c25caf9feca25b44182dbb5180ff3dc3d228aeccf228a7f547870c4d7ac654c00441181349ebfafb725a02f8b828c30c83a98d986d3ceacf35f9b36a0c34268bc11f746a56228baab33c1d9d3d593f64661177cc8f24c475b8c2d4afcfe1afb1e4469882cf71cd158f5a6d276468017238b109c352ca8e589f376c5a80b41d5beb4819c86af4dcc43783e75d04b92d87a72d293121f1b035f7958ded9dc4bad3ee7573736f33a21126ea1c1ce766e921c54d166e96e9df6232028d27f7ca586627f1ad8c4ccdd430bf802f473503feb251b02610905544b88efde1916f7332eb5298fb618acdf231bd079be906f1d4e7ff422ac134e4c202ed1259059a7c2616814b10013394e460ad00fcec392ac73bc4e9948a6ed6a5efe08d8304275ae899b4ca3cd00189397b72cbb914232b60c2c70e10e2c8f0a010b3cfe7f4ac19ff105c75cdfed4663e95ee36060ea90e59f2d306bd59ce5f799b5778da3091b0a95c64be1b22b7c32fe5855c031a1b8ec72f4997149e30da2274328974e535a2fc9dbf52255ec2cace3d92dd51e2059f2310998f2c2da4251dd6b33667952fe9047adb037ebb80607a84e9cfe3d761128dfa9750383b61a4beca67e34e958b1d28ce44f124b507760482221688c0d6d1ee5202e2060b87ce0987e79d2195f49c2db75bead6902905106e936638b43746682d3e0610df999e1e1d642694ecff1","isRememberEnabled":true,"rememberDurationInDays":7,"staticryptSaltUniqueVariableName":"390cd53b596256140928be02e5476b65"};
 
             // you can edit these values to customize some of the behavior of StatiCrypt
             const templateConfig = {
@@ -881,15 +912,15 @@ exports.init = init;
                     } catch (e) {}
                     try {
                         var page = (location.pathname.split("/").pop() || "").toLowerCase();
-                        if (/^(gp|cohort|cohort-year)\.html$/.test(page) && !document.getElementById("dd-wrapper-controls")) {
+                        if (/^(gp|cohort|cohort-year)(\.html?)?$/.test(page) && !document.getElementById("dd-wrapper-controls")) {
                             var home = location.pathname.replace(/[^\/]*$/, "");
                             var box = document.createElement("div");
                             box.id = "dd-wrapper-controls";
                             box.setAttribute("role", "navigation");
                             box.setAttribute("aria-label", "เมนูแดชบอร์ด");
-                            box.style.cssText = "position:relative;z-index:2147483000;justify-content:flex-end;align-items:center;border-width:0 0 1px 0;border-radius:0;box-shadow:0 1px 3px rgba(0,0,0,.12);display:flex;gap:4px;padding:4px;background:rgba(255,255,255,.94);border:1px solid #b9c9be;border-radius:18px;box-shadow:0 1px 4px rgba(0,0,0,.18);font:12px Tahoma,Arial,sans-serif;line-height:1;";
+                            box.style.cssText = "position:relative;z-index:2147483000;justify-content:flex-end;align-items:center;border-width:0 0 1px 0;border-radius:0;box-shadow:0 1px 3px rgba(0,0,0,.12);display:flex;gap:6px;padding:3px 8px;background:rgba(255,255,255,.94);border:1px solid #b9c9be;border-radius:0;box-shadow:0 1px 4px rgba(0,0,0,.18);font:12px Tahoma,Arial,sans-serif;line-height:1;";
                             var mk = function (text) {
-                                var s = "display:inline-block;padding:6px 9px;border-radius:14px;font:12px Tahoma,Arial,sans-serif;line-height:1;cursor:pointer;white-space:nowrap;text-decoration:none;";
+                                var s = "display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;padding:6px 12px;border-radius:18px;font:12px Tahoma,Arial,sans-serif;line-height:1;cursor:pointer;white-space:nowrap;text-decoration:none;";
                                 return s;
                             };
                             var a = document.createElement("a");
@@ -903,7 +934,7 @@ exports.init = init;
                             btn.textContent = "ออกจากระบบ";
                             btn.style.cssText = mk() + "background:#fff;color:#2e7d4f;border:1px solid #2e7d4f;";
                             btn.addEventListener("click", function () {
-                                try { localStorage.removeItem("staticrypt_passphrase"); localStorage.removeItem("staticrypt_expiration"); } catch (e) {}
+                                try { localStorage.removeItem("staticrypt_passphrase"); localStorage.removeItem("staticrypt_expiration"); localStorage.removeItem("dd_login_v"); } catch (e) {}
                                 try { sessionStorage.clear(); } catch (e) {}
                                 location.replace(home + "index.html");
                             });
@@ -961,6 +992,7 @@ exports.init = init;
                     isRememberChecked = true;
 
                 const { isSuccessful } = await staticrypt.handleDecryptionOfPage(password, isRememberChecked);
+                if (isSuccessful) { try { localStorage.setItem("dd_login_v", "3"); } catch (e) {} }
 
                 if (!isSuccessful) {
                     document.getElementById("staticrypt-login-error").classList.remove("hidden");
